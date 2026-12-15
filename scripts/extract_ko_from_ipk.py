@@ -45,45 +45,79 @@ def download_ipk(url: str, dest: str) -> bool:
         return False
 
 
+def _extract_ko_from_data_tar(data_bytes: bytes, output_dir: str) -> int:
+    """Extract all .ko files from a data.tar.* byte buffer."""
+    extracted = 0
+    buf = io.BytesIO(data_bytes)
+    try:
+        with tarfile.open(fileobj=buf) as tar:
+            for member in tar.getmembers():
+                if member.name.endswith(".ko"):
+                    dest_name = os.path.basename(member.name)
+                    member.name = dest_name
+                    print(f"    extracting: {dest_name}")
+                    tar.extract(member, output_dir)
+                    extracted += 1
+    except Exception as e:
+        print(f"  tarfile error: {e}", file=sys.stderr)
+        return -1
+    return extracted
+
+
 def extract_ko_from_ipk(ipk_path: str, output_dir: str) -> int:
     """
-    Parse an .ipk file (ar archive containing data.tar.*) and extract all .ko
-    files into output_dir.  Returns the number of .ko files extracted.
+    Parse an .ipk file (either OpenWrt tar.gz or Debian ar archive containing
+    data.tar.*) and extract all .ko files into output_dir.
+    Returns the number of .ko files extracted, or -1 on error.
     """
-    extracted = 0
     with open(ipk_path, "rb") as f:
         magic = f.read(8)
-        if magic != b"!<arch>\n":
-            print(f"  ERROR: Not an ar archive. magic={magic!r}", file=sys.stderr)
+
+    # Case 1: OpenWrt .ipk (gzipped tar archive containing ./data.tar.gz)
+    if magic[:2] == b"\x1f\x8b":
+        extracted = 0
+        try:
+            with tarfile.open(ipk_path, "r:gz") as outer:
+                for member in outer.getmembers():
+                    print(f"  member: {member.name!r}  ({member.size:,} bytes)")
+                    if "data.tar" in member.name:
+                        fileobj = outer.extractfile(member)
+                        if fileobj is not None:
+                            count = _extract_ko_from_data_tar(fileobj.read(), output_dir)
+                            if count < 0:
+                                return -1
+                            extracted += count
+            return extracted
+        except Exception as e:
+            print(f"  ERROR: Failed to parse tar.gz ipk: {e}", file=sys.stderr)
             return -1
 
-        while True:
-            hdr = f.read(60)
-            if not hdr or len(hdr) < 60:
-                break
-            member_name = hdr[0:16].decode("ascii", errors="replace").strip().rstrip("/")
-            size = int(hdr[48:58].decode("ascii").strip())
-            data = f.read(size)
-            if size % 2:
-                f.read(1)  # alignment padding
+    # Case 2: Debian-style ar archive containing data.tar.*
+    if magic == b"!<arch>\n":
+        extracted = 0
+        with open(ipk_path, "rb") as f:
+            f.seek(8)
+            while True:
+                hdr = f.read(60)
+                if not hdr or len(hdr) < 60:
+                    break
+                member_name = hdr[0:16].decode("ascii", errors="replace").strip().rstrip("/")
+                size = int(hdr[48:58].decode("ascii").strip())
+                data = f.read(size)
+                if size % 2:
+                    f.read(1)  # alignment padding
 
-            print(f"  member: {member_name!r}  ({size:,} bytes)")
+                print(f"  member: {member_name!r}  ({size:,} bytes)")
 
-            if "data.tar" in member_name:
-                buf = io.BytesIO(data)
-                try:
-                    with tarfile.open(fileobj=buf) as tar:
-                        for member in tar.getmembers():
-                            if member.name.endswith(".ko"):
-                                dest_name = os.path.basename(member.name)
-                                member.name = dest_name
-                                print(f"    extracting: {dest_name}")
-                                tar.extract(member, output_dir)
-                                extracted += 1
-                except Exception as e:
-                    print(f"  tarfile error: {e}", file=sys.stderr)
+                if "data.tar" in member_name:
+                    count = _extract_ko_from_data_tar(data, output_dir)
+                    if count < 0:
+                        return -1
+                    extracted += count
+        return extracted
 
-    return extracted
+    print(f"  ERROR: Unsupported .ipk archive format. magic={magic!r}", file=sys.stderr)
+    return -1
 
 
 def main():
