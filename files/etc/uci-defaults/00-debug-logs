@@ -13,10 +13,27 @@
         echo "=========================================="
         
         echo -e "\n=== DATE AND RUNTIME ==="
+        uname -a
         uptime
+        
+        echo -e "\n=== THERMAL AND CPUFREQ ==="
+        for z in /sys/class/thermal/thermal_zone*; do
+            [ -d "$z" ] && echo "$z ($(cat "$z/type" 2>/dev/null)): $(cat "$z/temp" 2>/dev/null)"
+        done
+        echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)"
+        echo "cur_freq: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)"
+        echo "avail_freq: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies 2>/dev/null)"
         
         echo -e "\n=== FREE MEMORY ==="
         free -m
+        
+        echo -e "\n=== KERNEL MODULES (LSMOD) ==="
+        lsmod
+        
+        echo -e "\n=== WIRELESS STATUS ==="
+        iwinfo 2>/dev/null || echo "(iwinfo not available)"
+        iw dev 2>/dev/null || echo "(iw not available)"
+        cat /etc/config/wireless 2>/dev/null || echo "(/etc/config/wireless missing)"
         
         echo -e "\n=== NETWORK INTERFACES ==="
         ip address show

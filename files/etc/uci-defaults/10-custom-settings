@@ -2,9 +2,11 @@
 # Custom settings for Hostname, Description, Notes, and Wi-Fi configuration
 
 # 1. Set Hostname, Description, and Notes
+SYS_VERSION=$(cat /etc/image_version 2>/dev/null)
+KVER=$(uname -r 2>/dev/null)
 uci set system.@system[0].hostname='R1S-H5'
 uci set system.@system[0].description='NanoPi R1S H5 Custom Router (by CrueChan)'
-uci set system.@system[0].notes='Compiled on BUILD_DATE by CrueChan (ImmortalWrt 23.05.7, Kernel 5.15, Stable Release)'
+uci set system.@system[0].notes="Compiled on BUILD_DATE by CrueChan (ImmortalWrt ${SYS_VERSION:-unknown}, Kernel ${KVER:-unknown})"
 uci commit system
 # Apply hostname change immediately to current session
 echo "R1S-H5" > /proc/sys/kernel/hostname

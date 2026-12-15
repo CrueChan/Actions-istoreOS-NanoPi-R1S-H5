@@ -27,7 +27,7 @@ jobs:
             target: sunxi
             subtarget: cortexa53
             profile: friendlyarm_nanopi-r1s-h5
-            packages: "luci-theme-argon luci-app-argon-config luci-app-diskman luci-app-ddns luci-app-upnp luci-app-wol luci-app-passwall xray-core kmod-cfg80211 kmod-mac80211 kmod-rtl8189es wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd luci-compat luci-app-samba4 luci-i18n-samba4-zh-cn luci-app-usb-printer luci-i18n-usb-printer-zh-cn luci-i18n-passwall-zh-cn luci-i18n-base-de luci-i18n-base-es luci-i18n-base-fr luci-i18n-base-it luci-i18n-base-ru luci-i18n-base-ja luci-i18n-base-ko luci-i18n-base-zh-tw"
+            packages: "luci-i18n-base-zh-cn luci-theme-argon luci-app-argon-config luci-app-diskman luci-app-upnp luci-app-passwall luci-i18n-passwall-zh-cn xray-core kmod-cfg80211 kmod-mac80211 kmod-rtl8189es wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd"
 
     steps:
     - name: Checkout
@@ -77,7 +77,10 @@ jobs:
         echo "=== .ko files in overlay ==="
         ls -la "$MODULES_DIR/"
 
-        # Explicit autoload order: cfg80211 -> mac80211 -> rtl8189es
+        # Explicit autoload order: (compat if present) -> cfg80211 -> mac80211 -> rtl8189es
+        if [ -f "${MODULES_DIR}/compat.ko" ]; then
+          echo "compat" > "${MODULES_D}/49-compat"
+        fi
         echo "cfg80211" > "${MODULES_D}/50-cfg80211"
         echo "mac80211" > "${MODULES_D}/51-mac80211"
         echo "rtl8189es" > "${MODULES_D}/52-rtl8189es"
