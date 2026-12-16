@@ -59,6 +59,7 @@ jobs:
         mkdir -p imagebuilder/files
         if [ -d files ]; then
           cp -r files/* imagebuilder/files/
+          chmod +x imagebuilder/files/etc/uci-defaults/* 2>/dev/null || true
         fi
         mkdir -p imagebuilder/files/etc
         echo "24.10.7" > imagebuilder/files/etc/image_version
@@ -120,6 +121,10 @@ jobs:
         # Assertion E: r8152 & 8189es modules.d entries
         echo "=== /etc/modules.d wireless & usb-net entries ==="
         sudo grep -rnE "8189|80211|compat|8152" /mnt/rootfs/etc/modules.d/ || true
+
+        # Assertion F: rtl8189es hostap deadlock workaround script
+        [ -f /mnt/rootfs/etc/uci-defaults/04-fix-rtl8189es-hostap ] || { echo "Assertion F Failed: 04-fix-rtl8189es-hostap missing"; sudo umount /mnt/rootfs; exit 1; }
+        echo "Assertion F Passed: 04-fix-rtl8189es-hostap exists."
 
         sudo umount /mnt/rootfs
         echo "==== Firmware Verification Passed Successfully! ===="

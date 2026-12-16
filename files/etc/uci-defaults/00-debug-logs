@@ -63,14 +63,18 @@
     modprobe nls_cp437 2>/dev/null
     modprobe nls_iso8859-1 2>/dev/null
 
-    # Create mount point and mount the first partition (FAT boot partition)
+    # Create mount point and mount the first partition (FAT boot partition, mmcblk0p1 or mmcblk1p1)
     mkdir -p /tmp/boot_debug
-    if mount -t vfat /dev/mmcblk0p1 /tmp/boot_debug 2>/dev/null || mount /dev/mmcblk0p1 /tmp/boot_debug 2>/dev/null; then
-        generate_log > /tmp/boot_debug/boot_debug.log
-        # Flush to card and clean up
-        sync
-        umount /tmp/boot_debug
-    fi
+    for boot_dev in /dev/mmcblk0p1 /dev/mmcblk1p1; do
+        [ -b "$boot_dev" ] || continue
+        if mount -t vfat "$boot_dev" /tmp/boot_debug 2>/dev/null || mount "$boot_dev" /tmp/boot_debug 2>/dev/null; then
+            generate_log > /tmp/boot_debug/boot_debug.log
+            # Flush to card and clean up
+            sync
+            umount /tmp/boot_debug
+            break
+        fi
+    done
 ) &
 
 exit 0

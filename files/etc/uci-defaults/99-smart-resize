@@ -125,6 +125,31 @@ fi
 end_sector=$((start_sector + target_sectors - 1))
 log_msg "Target partition size: $target_sectors sectors. Target end sector: $end_sector."
 
+cur_part_sectors=$(cat "$resolved_path/size" 2>/dev/null || echo 0)
+min_ok_sectors=$((target_sectors - 2048))
+STAGE2_FLAG="/etc/.smart_resize_stage2"
+
+# Stage 2: partition was already resized on previous boot; expand ext4 now and finish
+if [ "$cur_part_sectors" -ge "$min_ok_sectors" ]; then
+    log_msg "Partition already at target size ($cur_part_sectors sectors). Running resize2fs..."
+    if command -v resize2fs >/dev/null 2>&1; then
+        resize2fs "$partition_dev" && log_msg "resize2fs completed successfully!" || log_msg "Warning: resize2fs returned non-zero."
+    else
+        log_msg "Warning: resize2fs not found."
+    fi
+    rm -f "$STAGE2_FLAG" /etc/uci-defaults/99-smart-resize
+    sync
+    exit 0
+fi
+
+# Prevent any infinite reboot loop if stage 2 flag already exists but partition didn't grow
+if [ -f "$STAGE2_FLAG" ]; then
+    log_msg "Warning: Stage 2 flag exists but partition size ($cur_part_sectors) did not reach target ($target_sectors). Aborting to avoid reboot loop."
+    rm -f "$STAGE2_FLAG" /etc/uci-defaults/99-smart-resize
+    sync
+    exit 0
+fi
+
 # 3. Partition resize execution
 success=0
 
@@ -174,7 +199,7 @@ fi
 if [ "$success" -eq 0 ]; then
     log_msg "Error: Failed to rewrite partition table with any tool."
     # Clean up script anyway to prevent potential boot/reboot loop
-    rm -f /etc/uci-defaults/99-smart-resize
+    rm -f "$STAGE2_FLAG" /etc/uci-defaults/99-smart-resize
     exit 0
 fi
 
@@ -186,18 +211,27 @@ elif command -v partprobe >/dev/null 2>&1; then
     partprobe "$phy_dev"
 fi
 
-# 5. Resize ext4 filesystem
-log_msg "Resizing ext4 filesystem on $partition_dev..."
-if resize2fs "$partition_dev"; then
-    log_msg "Smart resize completed successfully! Cleaning up and rebooting..."
-    rm -f /etc/uci-defaults/99-smart-resize
+new_part_sectors=$(cat "$resolved_path/size" 2>/dev/null || echo 0)
+if [ "$new_part_sectors" -ge "$min_ok_sectors" ]; then
+    # 5. Kernel already sees updated partition size: resize ext4 right now
+    log_msg "Resizing ext4 filesystem on $partition_dev..."
+    if resize2fs "$partition_dev"; then
+        log_msg "Smart resize completed successfully! Cleaning up and rebooting..."
+        rm -f "$STAGE2_FLAG" /etc/uci-defaults/99-smart-resize
+        sync
+        (sleep 5 && reboot) &
+        exit 0
+    else
+        log_msg "Error: Failed to resize filesystem using resize2fs."
+        rm -f "$STAGE2_FLAG" /etc/uci-defaults/99-smart-resize
+        sync
+        exit 0
+    fi
+else
+    # Kernel still sees old partition size until reboot: keep script for Stage 2
+    log_msg "Partition table updated; rebooting for Stage 2 resize2fs..."
+    touch "$STAGE2_FLAG"
     sync
     (sleep 5 && reboot) &
-    exit 0
-else
-    log_msg "Error: Failed to resize filesystem using resize2fs."
-    # Clean up script anyway to prevent potential boot/reboot loop
-    rm -f /etc/uci-defaults/99-smart-resize
-    sync
-    exit 0
+    exit 1
 fi

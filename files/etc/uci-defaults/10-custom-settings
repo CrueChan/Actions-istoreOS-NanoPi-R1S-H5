@@ -95,6 +95,15 @@ else
     uci set wireless.radio0.country='CN'
     uci delete wireless.radio0.txpower 2>/dev/null
 
+    # On Kernel 6.x (24.10+ / 25.12+), MMC host numbering (mmc0 vs mmc1) can flip
+    # across reboots; bind radio0 by phy0 and reuse wlan0 directly with rtl8189es.
+    case "$SYS_VERSION" in
+        24.*|25.*)
+            uci set wireless.radio0.phy='phy0'
+            uci set wireless.default_radio0.ifname='wlan0'
+            ;;
+    esac
+
     # Enable both wireless device and AP interface
     uci set wireless.radio0.disabled='0'
     uci set wireless.default_radio0.disabled='0'

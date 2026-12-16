@@ -1,0 +1,75 @@
+#!/bin/sh
+# Workaround for RTL8189ES (v5.8.9) self-deadlock on Linux 6.6+ cfg80211 backports.
+# On OpenWrt 24.10+, hostap/common.uc sends NL80211_CMD_DEL_INTERFACE via wdev_remove(),
+# which triggers rtw_os_ndev_unregister() -> unregister_netdevice_queue() while holding
+# wiphy_lock + rtnl_lock, permanently deadlocking netifd and all network operations.
+# Patch common.uc to bring rtl8189es interfaces down without deleting them, treat
+# rtl8189es as fullmac, and prefer reusing wlan0.
+
+COMMON_UC="/usr/share/hostap/common.uc"
+[ -f "$COMMON_UC" ] || exit 0
+grep -q "is_rtl8189es_loaded" "$COMMON_UC" && exit 0
+
+cp "$COMMON_UC" "${COMMON_UC}.orig"
+
+awk '
+/^function wdev_remove\(name\)/ {
+    print "function is_rtl8189es_loaded()"
+    print "{"
+    print "\treturn readfile(\"/sys/module/rtl8189es/refcnt\") != null;"
+    print "}"
+    print ""
+    print "function is_rtl8189es_dev(name)"
+    print "{"
+    print "\treturn is_rtl8189es_loaded();"
+    print "}"
+    print ""
+    print "function is_rtl8189es_phy(phy)"
+    print "{"
+    print "\treturn is_rtl8189es_loaded();"
+    print "}"
+    print ""
+    print
+    in_wdev_remove = 1
+    next
+}
+in_wdev_remove && /^\{/ {
+    print
+    print "\tif (is_rtl8189es_dev(name)) {"
+    print "\t\trtnl.request(rtnl.const.RTM_SETLINK, 0, { dev: name, change: 1, flags: 0 });"
+    print "\t\treturn;"
+    print "\t}"
+    in_wdev_remove = 0
+    next
+}
+/^function __phy_is_fullmac\(phyidx\)/ {
+    print
+    in_fullmac = 1
+    next
+}
+in_fullmac && /^\{/ {
+    print
+    print "\tif (is_rtl8189es_phy(`phy${phyidx}`))"
+    print "\t\treturn true;"
+    print ""
+    in_fullmac = 0
+    next
+}
+/^\tfor \(let res in data\)/ && !done_reuse {
+    print "\tif (is_rtl8189es_phy(`phy${phyidx}`) &&"
+    print "\t    trim(readfile(\"/sys/class/net/wlan0/operstate\")) == \"down\")"
+    print "\t\treturn \"wlan0\";"
+    print
+    done_reuse = 1
+    next
+}
+{ print }
+' "${COMMON_UC}.orig" > "${COMMON_UC}.tmp"
+
+if grep -q "is_rtl8189es_loaded" "${COMMON_UC}.tmp" && grep -q "RTM_SETLINK" "${COMMON_UC}.tmp"; then
+    mv "${COMMON_UC}.tmp" "$COMMON_UC"
+else
+    rm -f "${COMMON_UC}.tmp"
+fi
+
+exit 0
