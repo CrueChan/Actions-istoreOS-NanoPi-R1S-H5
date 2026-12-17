@@ -41,8 +41,8 @@ Each Release provides both `*-ext4-sdcard.img.gz` and `*-squashfs-sdcard.img.gz`
 
 | Image Format | Writable Space | Auto-Resize to 2 GB | Factory Reset (`firstboot`) | Recommended For |
 | :--- | :--- | :---: | :---: | :--- |
-| **`ext4-sdcard.img.gz`** *(Recommended)* | **~2.0 GB** after first-boot auto-resize | ✅ Automatic two-stage resize (`99-smart-resize` + `resize2fs`) | Manual re-flash | Users installing extra packages, storing rules/logs, or mounting the TF card on Linux for easy offline backup/recovery. |
-| **`squashfs-sdcard.img.gz`** | Built-in writable **`overlay` (`rootfs_data`)** (~100+ MB free for installing normal `opkg` apps & configs) | ⏭️ Safely skipped to protect overlay structure | ✅ Built-in `firstboot` reset | Users who prefer read-only base + one-click factory reset. If more space is needed later, format the remaining TF card space as a 3rd partition in **DiskMan** and mount it as `/overlay` (`extroot`) or `/mnt/data`. |
+| **`ext4-sdcard.img.gz`** | **~1.0 GB** out-of-the-box (`ROOTFS_PARTSIZE=1024`), partition auto-expanded to 2 GB on >2.2 GB cards | ✅ Partition auto-expanded (`99-smart-resize`) | Manual re-flash | Users mounting the TF card on Linux for offline inspection/backup or preferring a single writable ext4 rootfs. |
+| **`squashfs-sdcard.img.gz`** *(Popular)* | **~750 MB** built-in writable **`overlay` (`rootfs_data`)** out-of-the-box (`ROOTFS_PARTSIZE=1024`) | ⏭️ Safely skipped (1 GB image already provides ~750 MB free overlay) | ✅ Built-in `firstboot` reset | Most users: read-only base + ~750 MB writable overlay for `opkg` apps/configs + one-click factory reset. Extra TF card space can be formatted in **DiskMan** as a 3rd partition for Samba shares. |
 
 ### How Two-Stage Smart Resize Works (`ext4` only)
 1. On first boot, `/etc/uci-defaults/99-smart-resize` checks the TF card capacity:

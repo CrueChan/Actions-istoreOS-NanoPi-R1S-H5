@@ -87,7 +87,7 @@ jobs:
 
         cd imagebuilder
         make info
-        make image PROFILE="${{ matrix.profile }}" PACKAGES="${{ matrix.packages }}" FILES="files"
+        make image PROFILE="${{ matrix.profile }}" PACKAGES="${{ matrix.packages }}" FILES="files" ROOTFS_PARTSIZE=1024
 
         mkdir -p ${{ github.workspace }}/firmware_output
         find bin/targets/${{ matrix.target }}/${{ matrix.subtarget }}/ -type f \( -name "*.img.gz" -o -name "*.bin" -o -name "*.manifest" -o -name "*.buildinfo" \) -exec cp {} ${{ github.workspace }}/firmware_output/ \;
