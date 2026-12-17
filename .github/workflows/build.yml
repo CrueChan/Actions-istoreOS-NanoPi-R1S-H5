@@ -37,8 +37,8 @@ jobs:
             profile: friendlyarm_nanopi-r1s-h5
             packages: >-
               luci-theme-argon luci-app-argon-config
-              luci-i18n-base-zh-cn luci-i18n-base-zh-tw luci-i18n-base-ja luci-i18n-base-ko
-              luci-i18n-base-de luci-i18n-base-fr luci-i18n-base-es luci-i18n-base-ru
+              luci-i18n-base-zh-cn luci-i18n-base-zh-tw luci-i18n-base-fa luci-i18n-base-fr
+              luci-i18n-base-ru luci-i18n-base-hu
               luci-app-diskman luci-i18n-diskman-zh-cn luci-i18n-diskman-zh-tw resize2fs
               luci-app-samba4 luci-i18n-samba4-zh-cn luci-i18n-samba4-zh-tw
               luci-app-usb-printer luci-i18n-usb-printer-zh-cn

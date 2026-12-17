@@ -14,7 +14,7 @@ All notable changes to this project will be documented in this file.
   - Idle CPU temperature `41.5–45.8°C` with `schedutil` (`408–1296 MHz`);
   - `~374 MB` available RAM out of `492 MB`, zero kernel oops/panics/deadlocks;
   - `luci-app-passwall` + `xray-core` + `v2ray-geoip` + `v2ray-geosite` pre-installed and auto-updated.
-- **Curated Production Packages**: Included USB storage & printer sharing (`samba4`, `usb-printer`, `diskman`, `resize2fs`), network utilities (`ddns`, `upnp`, `wol`, `autoreboot`, `ttyd`, `htop`, `ethtool`), and multi-language LuCI (`en`, `zh-cn`, `zh-tw`, `ja`, `ko`, `de`, `fr`, `es`, `ru`). Removed fragile third-party feeds (`iStore`, `VUM uninstall`) for 100% official-repo CI reliability.
+- **Curated Production Packages**: Included USB storage & printer sharing (`samba4`, `usb-printer`, `diskman`, `resize2fs`), network utilities (`ddns`, `upnp`, `wol`, `autoreboot`, `ttyd`, `htop`, `ethtool`), and multi-language LuCI (`en`, `zh-cn`, `zh-tw`, `fa`, `fr`, `ru`, `hu`). Removed fragile third-party feeds (`iStore`, `VUM uninstall`) for 100% official-repo CI reliability.
 - **25.12.2 Evaluation & Rejection Recorded**: Tested ImmortalWrt `25.12.2` (Kernel `6.12.103`) on real R1S-H5 hardware and retired `build-25.12-test.yml` due to an upstream Linux 6.12 Allwinner H5 `R_PIO` pin-controller regression that leaves `usb0-vbus`, all USB host controllers (`eth1`/`r8152`), SDIO Wi-Fi `pwrseq` (`wlan0`/`rtl8189es`), `gpio-regulator`, and `cpufreq-dt` stuck in `deferred probe pending`.
 - **Legacy Fallback Preserved**: Retained `.github/workflows/build-legacy-21.02.yml` (ImmortalWrt `21.02.7`, Kernel `5.4.255`) as a manual fallback workflow.
 
