@@ -8,11 +8,6 @@ name: ImmortalWrt 24.10 Production Builder
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'ImmortalWrt 24.10.x version (default: auto-detect latest 24.10.x)'
-        required: false
-        default: 'auto'
   schedule:
     # Biweekly on the 1st and 15th at 02:00 UTC (10:00 CST)
     - cron: '0 2 1,15 * *'
@@ -53,13 +48,8 @@ jobs:
     - name: Resolve ImmortalWrt 24.10.x version and unpack Image Builder
       id: resolve
       run: |
-        REQ_VER="${{ github.event.inputs.version || 'auto' }}"
-        if [ "$REQ_VER" = "auto" ] || [ -z "$REQ_VER" ]; then
-          LATEST_24_10=$(curl -fsSL https://downloads.immortalwrt.org/releases/ | grep -oE '24\.10\.[0-9]+' | sort -V | tail -n 1 || true)
-          VERSION="${LATEST_24_10:-24.10.7}"
-        else
-          VERSION="$REQ_VER"
-        fi
+        LATEST_24_10=$(curl -fsSL https://downloads.immortalwrt.org/releases/ | grep -oE '24\.10\.[0-9]+' | sort -V | tail -n 1 || true)
+        VERSION="${LATEST_24_10:-24.10.7}"
         echo "Resolved ImmortalWrt version: ${VERSION}"
         echo "version=${VERSION}" >> $GITHUB_OUTPUT
 
