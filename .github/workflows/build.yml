@@ -177,3 +177,13 @@ jobs:
         files: ${{ env.FIRMWARE_PATH }}/*
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Retain latest 6 production 24.10 releases
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        OLD_TAGS=$(gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("ImmortalWrt-24.10."))] | .[6:] | .[]')
+        for tag in $OLD_TAGS; do
+          echo "Pruning old release and tag: $tag"
+          gh release delete "$tag" --yes --cleanup-tag || true
+        done
