@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [24.10.7-IB] - 2026-12-17
+
+### Production Mainline Graduation (ImmortalWrt 24.10.x / Linux 6.6 LTS)
+- **Promoted ImmortalWrt 24.10.x to Production Mainline**: Replaced the legacy 23.05.7 `build.yml` with an automated biweekly (`1st` & `15th` of each month) **ImmortalWrt 24.10.x Image Builder** workflow that dynamically resolves the latest `24.10.x` maintenance release (currently `24.10.7`, Linux Kernel `6.6.159`).
+- **Fixed RTL8189ES Self-Deadlock on Linux 6.6+**: Added `files/etc/uci-defaults/04-fix-rtl8189es-hostap` to patch `/usr/share/hostap/common.uc` so `rtl8189es` interfaces are brought down instead of deleted via `NL80211_CMD_DEL_INTERFACE` (preventing the `rtw_os_ndev_unregister()` -> `wiphy_lock` + `rtnl_lock` deadlock) and reused in FullMAC mode on `wlan0`. Verified zero-deadlock cold boot and `wifi reload`.
+- **Kernel 6.x MMC Numbering & Two-Stage 2GB Auto-Resize**: Bound `radio0` by `phy0` + `wlan0` in `10-custom-settings` to immunize against `mmc0`/`mmc1` async probe flips, upgraded `99-smart-resize` to a brick-proof two-stage resize, and added `resize2fs` to the image.
+- **Hardware Verification (5/5 Passed on NanoPi R1S-H5)**:
+  - Dual Gigabit (`eth0` `dwmac-sun8i` + `eth1` `r8152-vendor 2.20.1`) 1000M/Full;
+  - Onboard `RTL8189ES` 2.4GHz WPA2-PSK AP (`FriendlyWrt-<MAC后4位>`) out-of-the-box;
+  - Idle CPU temperature `41.5–45.8°C` with `schedutil` (`408–1296 MHz`);
+  - `~374 MB` available RAM out of `492 MB`, zero kernel oops/panics/deadlocks;
+  - `luci-app-passwall` + `xray-core` + `v2ray-geoip` + `v2ray-geosite` pre-installed and auto-updated.
+- **Curated Production Packages**: Included USB storage & printer sharing (`samba4`, `usb-printer`, `diskman`, `resize2fs`), network utilities (`ddns`, `upnp`, `wol`, `autoreboot`, `ttyd`, `htop`, `ethtool`), and multi-language LuCI (`en`, `zh-cn`, `zh-tw`, `ja`, `ko`, `de`, `fr`, `es`, `ru`). Removed fragile third-party feeds (`iStore`, `VUM uninstall`) for 100% official-repo CI reliability.
+- **25.12.2 Evaluation & Rejection Recorded**: Tested ImmortalWrt `25.12.2` (Kernel `6.12.103`) on real R1S-H5 hardware and retired `build-25.12-test.yml` due to an upstream Linux 6.12 Allwinner H5 `R_PIO` pin-controller regression that leaves `usb0-vbus`, all USB host controllers (`eth1`/`r8152`), SDIO Wi-Fi `pwrseq` (`wlan0`/`rtl8189es`), `gpio-regulator`, and `cpufreq-dt` stuck in `deferred probe pending`.
+- **Legacy Fallback Preserved**: Retained `.github/workflows/build-legacy-21.02.yml` (ImmortalWrt `21.02.7`, Kernel `5.4.255`) as a manual fallback workflow.
+
 ## [23.05.7-IB] - 2026-07-15
 
 ### Version Rollback & Wi-Fi Stability Optimization

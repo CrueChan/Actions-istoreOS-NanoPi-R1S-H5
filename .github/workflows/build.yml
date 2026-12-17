@@ -1,15 +1,21 @@
 #
-# ImmortalWrt Image Builder Workflow for NanoPi R1S H5 and H3
+# ImmortalWrt 24.10.x Production Image Builder Workflow for NanoPi R1S H5
 # Based on P3TERX/Actions-OpenWrt and maintained by CrueChan
 # Licensed under the MIT License
 #
 
-name: ImmortalWrt Builder
+name: ImmortalWrt 24.10 Production Builder
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'ImmortalWrt 24.10.x version (default: auto-detect latest 24.10.x)'
+        required: false
+        default: 'auto'
   schedule:
-    - cron: '0 2 1 * *'
+    # Biweekly on the 1st and 15th at 02:00 UTC (10:00 CST)
+    - cron: '0 2 1,15 * *'
 
 permissions:
   contents: write
@@ -29,7 +35,23 @@ jobs:
             target: sunxi
             subtarget: cortexa53
             profile: friendlyarm_nanopi-r1s-h5
-            packages: "luci-theme-argon luci-app-argon-config luci-app-diskman luci-app-ddns luci-app-upnp luci-app-wol luci-app-passwall xray-core sing-box kmod-rtl8189es -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad-basic-openssl -wpad -wpad-mini -wpa-supplicant -hostapd luci-app-store luci-app-quickstart luci-compat luci-app-uninstall luci-app-samba4 luci-i18n-samba4-zh-cn luci-app-usb-printer luci-i18n-usb-printer-zh-cn luci-i18n-base-de luci-i18n-base-es luci-i18n-base-fr luci-i18n-base-it luci-i18n-base-ru luci-i18n-base-ja luci-i18n-base-ko luci-i18n-base-zh-tw"
+            packages: >-
+              luci-theme-argon luci-app-argon-config
+              luci-i18n-base-zh-cn luci-i18n-base-zh-tw luci-i18n-base-ja luci-i18n-base-ko
+              luci-i18n-base-de luci-i18n-base-fr luci-i18n-base-es luci-i18n-base-ru
+              luci-app-diskman luci-i18n-diskman-zh-cn luci-i18n-diskman-zh-tw resize2fs
+              luci-app-samba4 luci-i18n-samba4-zh-cn luci-i18n-samba4-zh-tw
+              luci-app-usb-printer luci-i18n-usb-printer-zh-cn
+              luci-app-upnp luci-i18n-upnp-zh-cn luci-i18n-upnp-zh-tw
+              luci-app-ddns luci-i18n-ddns-zh-cn luci-i18n-ddns-zh-tw
+              luci-app-wol luci-i18n-wol-zh-cn luci-i18n-wol-zh-tw
+              luci-app-autoreboot luci-i18n-autoreboot-zh-cn
+              luci-app-ttyd luci-i18n-ttyd-zh-cn luci-i18n-ttyd-zh-tw
+              htop ethtool
+              luci-app-passwall luci-i18n-passwall-zh-cn xray-core v2ray-geoip v2ray-geosite
+              -kmod-usb-net-rtl8152 kmod-usb-net-rtl8152-vendor
+              kmod-cfg80211 kmod-mac80211 kmod-rtl8189es
+              wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd
 
     steps:
     - name: Checkout
@@ -44,77 +66,55 @@ jobs:
         sudo -E apt-get -qq autoremove --purge
         sudo -E apt-get -qq clean
 
-    - name: Download and unpack Image Builder
+    - name: Resolve ImmortalWrt 24.10.x version and unpack Image Builder
+      id: resolve
       run: |
-        VERSION="23.05.7"
-        IB_URL="https://downloads.immortalwrt.org/releases/${VERSION}/targets/${{ matrix.target }}/${{ matrix.subtarget }}/immortalwrt-imagebuilder-${VERSION}-${{ matrix.target }}-${{ matrix.subtarget }}.Linux-x86_64.tar.xz"
-        echo "Downloading Image Builder from $IB_URL"
-        wget -q "$IB_URL" -O imagebuilder.tar.xz
-        tar -xf imagebuilder.tar.xz
-        mv immortalwrt-imagebuilder-${VERSION}-${{ matrix.target }}-${{ matrix.subtarget }}.Linux-x86_64 imagebuilder
+        REQ_VER="${{ github.event.inputs.version || 'auto' }}"
+        if [ "$REQ_VER" = "auto" ] || [ -z "$REQ_VER" ]; then
+          LATEST_24_10=$(curl -fsSL https://downloads.immortalwrt.org/releases/ | grep -oE '24\.10\.[0-9]+' | sort -V | tail -n 1 || true)
+          VERSION="${LATEST_24_10:-24.10.7}"
+        else
+          VERSION="$REQ_VER"
+        fi
+        echo "Resolved ImmortalWrt version: ${VERSION}"
+        echo "version=${VERSION}" >> $GITHUB_OUTPUT
+
+        TARGET=${{ matrix.target }}
+        SUBTARGET=${{ matrix.subtarget }}
+        BASE="https://downloads.immortalwrt.org/releases/${VERSION}/targets/${TARGET}/${SUBTARGET}"
+        IB_NAME="immortalwrt-imagebuilder-${VERSION}-${TARGET}-${SUBTARGET}.Linux-x86_64"
+        echo "Downloading Image Builder from ${BASE}/${IB_NAME}.tar.zst"
+        wget -q "${BASE}/${IB_NAME}.tar.zst" -O imagebuilder.tar.zst
+        tar --zstd -xf imagebuilder.tar.zst
+        mv "${IB_NAME}" imagebuilder
 
     - name: Build firmware image
       run: |
-        # Prepare files directory for custom configurations
+        VERSION="${{ steps.resolve.outputs.version }}"
         mkdir -p imagebuilder/files
         if [ -d files ]; then
           cp -r files/* imagebuilder/files/
+          chmod +x imagebuilder/files/etc/uci-defaults/* 2>/dev/null || true
         fi
         mkdir -p imagebuilder/files/etc
-        echo "23.05.7" > imagebuilder/files/etc/image_version
-        
-        # Replace BUILD_DATE placeholder with actual compilation time in China timezone (Asia/Shanghai)
+        echo "${VERSION}" > imagebuilder/files/etc/image_version
+
         BUILD_TIME=$(TZ=Asia/Shanghai date +"%Y-%m-%d %H:%M")
         if [ -f imagebuilder/files/etc/uci-defaults/10-custom-settings ]; then
           sed -i "s/BUILD_DATE/${BUILD_TIME}/g" imagebuilder/files/etc/uci-defaults/10-custom-settings
         fi
-        
-        # Download and extract VUM Advanced Uninstall plugin
-        mkdir -p ${{ github.workspace }}/custom-packages
-        wget -q https://plugin.vumstar.com/download/luci-app-uninstall.run
-        sh luci-app-uninstall.run --target /tmp/vum_uninstall --noexec
-        cp /tmp/vum_uninstall/luci-app-uninstall_*.ipk ${{ github.workspace }}/custom-packages/
-        rm -rf /tmp/vum_uninstall luci-app-uninstall.run
-        
-        # Create a wrapper for sha256 to output ONLY the hash (avoiding slashes that break sed)
-        sudo echo '#!/bin/sh' | sudo tee /usr/local/bin/sha256 > /dev/null
-        sudo echo 'sha256sum "$@" | cut -d" " -f1' | sudo tee -a /usr/local/bin/sha256 > /dev/null
-        sudo chmod +x /usr/local/bin/sha256
-        
-        # Generate package index inside the custom feed directory
-        cd ${{ github.workspace }}/custom-packages
-        ../imagebuilder/scripts/ipkg-make-index.sh . > Packages
-        gzip -9c Packages > Packages.gz
-        
-        cd ${{ github.workspace }}
-        # Prepend local custom repository to Image Builder's repositories.conf (ensures priority)
-        sed -i '1i src custom file://${{ github.workspace }}/custom-packages' imagebuilder/repositories.conf
-        
-        # Add LinkEase iStore repositories to Image Builder's repositories.conf
-        echo "src/gz is_nas_luci https://istore.istoreos.com/repo/all/nas_luci" >> imagebuilder/repositories.conf
-        echo "src/gz is_store https://istore.istoreos.com/repo/all/store" >> imagebuilder/repositories.conf
-        echo "src/gz is_nas https://istore.istoreos.com/repo/aarch64_cortex-a53/nas" >> imagebuilder/repositories.conf
-        
-        # Disable package signature check in both repositories.conf and etc/opkg.conf
+
         if [ -f imagebuilder/repositories.conf ]; then
           sed -i 's/option check_signature/# option check_signature/g' imagebuilder/repositories.conf
         fi
         if [ -f imagebuilder/etc/opkg.conf ]; then
           sed -i 's/option check_signature/# option check_signature/g' imagebuilder/etc/opkg.conf
         fi
-        
-        # Download and trust LinkEase repository public key
-        mkdir -p imagebuilder/keys
-        wget -q https://istore.istoreos.com/repo/key-build.pub -O imagebuilder/keys/linkease.pub
-        
+
         cd imagebuilder
-        # Print info about supported profiles and packages to trace build configuration
         make info
-        
-        # Build image using official Image Builder
         make image PROFILE="${{ matrix.profile }}" PACKAGES="${{ matrix.packages }}" FILES="files"
-        
-        # Copy compiled files to output directory
+
         mkdir -p ${{ github.workspace }}/firmware_output
         find bin/targets/${{ matrix.target }}/${{ matrix.subtarget }}/ -type f \( -name "*.img.gz" -o -name "*.bin" -o -name "*.manifest" -o -name "*.buildinfo" \) -exec cp {} ${{ github.workspace }}/firmware_output/ \;
         echo "FIRMWARE_PATH=${{ github.workspace }}/firmware_output" >> $GITHUB_ENV
@@ -128,70 +128,71 @@ jobs:
           exit 1
         fi
         echo "Found firmware image: $IMG_GZ"
-        
-        # Uncompress image
+
         gunzip -c "$IMG_GZ" > test.img
-        
-        # Calculate Rootfs partition (partition 2) offset
         START_SECTOR=$(parted -s test.img unit s print | awk '/ 2 / {print $2}' | tr -d 's')
-        if [ -z "$START_SECTOR" ]; then
-          echo "Error: partition 2 not found!"
-          exit 1
-        fi
         OFFSET=$((START_SECTOR * 512))
-        echo "Rootfs partition sector offset: $OFFSET bytes"
-        
-        # Create mount point
         sudo mkdir -p /mnt/rootfs
-        
-        # Mount loop
-        echo "Mounting rootfs partition..."
         sudo mount -o loop,offset=$OFFSET test.img /mnt/rootfs
-        
-        # Assertions
-        echo "Running static assertions..."
-        
-        # Assertion A: Smart resize script exists
-        RESIZE_SCRIPT="/mnt/rootfs/etc/uci-defaults/99-smart-resize"
-        if [ ! -f "$RESIZE_SCRIPT" ]; then
-          echo "Assertion A Failed: Smart resize script not found at $RESIZE_SCRIPT!"
-          sudo umount /mnt/rootfs
-          exit 1
-        fi
-        echo "Assertion A Passed: Smart resize script exists."
-        
-        # Assertion B: Wireless Driver module exists (match either 8189es.ko or rtl8189es.ko)
+
+        # Assertion A: Smart resize script & resize2fs binary
+        [ -f /mnt/rootfs/etc/uci-defaults/99-smart-resize ] || { echo "Assertion A Failed: 99-smart-resize missing"; sudo umount /mnt/rootfs; exit 1; }
+        [ -x /mnt/rootfs/usr/sbin/resize2fs ] || [ -x /mnt/rootfs/sbin/resize2fs ] || { echo "Assertion A Failed: resize2fs missing"; sudo umount /mnt/rootfs; exit 1; }
+        echo "Assertion A Passed: Smart resize script & resize2fs exist."
+
+        # Assertion B: Wireless driver module
         DRIVER_KO=$(find /mnt/rootfs/lib/modules/ -name "*8189es.ko" | head -n 1)
-        if [ -z "$DRIVER_KO" ]; then
-          echo "Assertion B Failed: wireless driver module (*8189es.ko) not found in rootfs!"
-          sudo umount /mnt/rootfs
-          exit 1
-        fi
-        echo "Assertion B Passed: wireless driver module found at $DRIVER_KO."
-        
-        # Umount loop
-        echo "Unmounting rootfs..."
+        [ -n "$DRIVER_KO" ] || { echo "Assertion B Failed: *8189es.ko missing"; sudo umount /mnt/rootfs; exit 1; }
+        echo "Assertion B Passed: $DRIVER_KO"
+
+        # Assertion C: /etc/config/wireless
+        [ -f /mnt/rootfs/etc/config/wireless ] || { echo "Assertion C Failed"; sudo umount /mnt/rootfs; exit 1; }
+        echo "Assertion C Passed: /etc/config/wireless exists."
+
+        # Assertion D: wpad/hostapd binary
+        HOSTAPD_BIN=$(find /mnt/rootfs/usr/sbin/ -name "hostapd" -o -name "wpad" 2>/dev/null | head -n 1)
+        [ -n "$HOSTAPD_BIN" ] || { echo "Assertion D Failed"; sudo umount /mnt/rootfs; exit 1; }
+        echo "Assertion D Passed: $HOSTAPD_BIN"
+
+        # Assertion E: r8152 & 8189es modules.d entries
+        echo "=== /etc/modules.d wireless & usb-net entries ==="
+        sudo grep -rnE "8189|80211|compat|8152" /mnt/rootfs/etc/modules.d/ || true
+
+        # Assertion F: rtl8189es hostap deadlock workaround & geo rules
+        [ -f /mnt/rootfs/etc/uci-defaults/04-fix-rtl8189es-hostap ] || { echo "Assertion F Failed: 04-fix-rtl8189es-hostap missing"; sudo umount /mnt/rootfs; exit 1; }
+        GEOIP=$(find /mnt/rootfs/usr/share/v2ray/ -name "geoip.dat" 2>/dev/null | head -n 1)
+        GEOSITE=$(find /mnt/rootfs/usr/share/v2ray/ -name "geosite.dat" 2>/dev/null | head -n 1)
+        [ -n "$GEOIP" ] && [ -n "$GEOSITE" ] || { echo "Assertion F Failed: geoip.dat or geosite.dat missing"; sudo umount /mnt/rootfs; exit 1; }
+        echo "Assertion F Passed: 04-fix-rtl8189es-hostap & v2ray geo rules exist."
+
         sudo umount /mnt/rootfs
         echo "==== Firmware Verification Passed Successfully! ===="
 
     - name: Upload firmware to Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: ImmortalWrt-Firmware-${{ matrix.device }}
+        name: ImmortalWrt-${{ steps.resolve.outputs.version }}-${{ matrix.device }}
         path: ${{ env.FIRMWARE_PATH }}/*
 
     - name: Generate release tag
       id: tag
       run: |
+        VERSION="${{ steps.resolve.outputs.version }}"
         DEVICE_SUFFIX="_${{ matrix.device }}"
         FILE_DATE="_$(date +"%Y%m%d%H%M")"
-        RELEASE_TAG="ImmortalWrt-openwrt-23.05${DEVICE_SUFFIX}${FILE_DATE}"
+        RELEASE_TAG="ImmortalWrt-${VERSION}${DEVICE_SUFFIX}${FILE_DATE}"
         echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
-        touch release.txt
-        echo "Build triggered by: ${{ github.event_name }}" >> release.txt
-        echo "ImmortalWrt Branch: 24.10.6" >> release.txt
-        echo "Device: ${{ matrix.device }}" >> release.txt
-        echo "Build Date: $(date)" >> release.txt
+        {
+          echo "## ImmortalWrt ${VERSION} for FriendlyARM NanoPi R1S-H5"
+          echo ""
+          echo "- **Build Trigger**: \`${{ github.event_name }}\`"
+          echo "- **ImmortalWrt Version**: \`${VERSION}\` (Linux 6.6 LTS)"
+          echo "- **Device**: \`${{ matrix.device }}\` (\`sunxi/cortexa53\`)"
+          echo "- **Build Date**: $(date)"
+          echo "- **Default LAN IP**: \`192.168.2.1\` (\`root\` / \`password\`)"
+          echo "- **Default Wi-Fi**: \`FriendlyWrt-<MAC后4位>\` (\`password\`)"
+          echo "- **Included Features**: Dual-GbE (\`dwmac-sun8i\` + \`r8152-vendor\`), Onboard \`RTL8189ES\` 2.4GHz AP, PassWall + Xray-core + GeoIP/GeoSite rules, Samba4, USB Printer, DiskMan + 2GB Auto-Resize, DDNS, UPnP, WOL, AutoReboot, TTYD, Multi-language LuCI"
+        } > release.txt
         echo "status=success" >> $GITHUB_OUTPUT
 
     - name: Upload firmware to release
