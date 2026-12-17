@@ -1,5 +1,5 @@
 #!/bin/sh
-# First-Boot Smart Resize Script for iStoreOS NanoPi R1S H5/H3
+# First-Boot Smart Resize Script for ImmortalWrt NanoPi R1S-H5
 # Detects the TF card physical device and resizes rootfs partition and filesystem.
 
 # Function to log messages

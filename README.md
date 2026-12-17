@@ -1,8 +1,8 @@
 # Actions-ImmortalWrt-NanoPi-R1S-H5
 
-[![LICENSE](https://img.shields.io/github/license/CrueChan/Actions-istoreOS-NanoPi-R1S-H5?style=flat-square&label=LICENSE)](https://github.com/CrueChan/Actions-istoreOS-NanoPi-R1S-H5/blob/main/LICENSE)
-![GitHub Stars](https://img.shields.io/github/stars/CrueChan/Actions-istoreOS-NanoPi-R1S-H5.svg?style=flat-square&label=Stars&logo=github)
-![GitHub Forks](https://img.shields.io/github/forks/CrueChan/Actions-istoreOS-NanoPi-R1S-H5.svg?style=flat-square&label=Forks&logo=github)
+[![LICENSE](https://img.shields.io/github/license/CrueChan/Actions-ImmortalWrt-NanoPi-R1S-H5?style=flat-square&label=LICENSE)](https://github.com/CrueChan/Actions-ImmortalWrt-NanoPi-R1S-H5/blob/main/LICENSE)
+![GitHub Stars](https://img.shields.io/github/stars/CrueChan/Actions-ImmortalWrt-NanoPi-R1S-H5.svg?style=flat-square&label=Stars&logo=github)
+![GitHub Forks](https://img.shields.io/github/forks/CrueChan/Actions-ImmortalWrt-NanoPi-R1S-H5.svg?style=flat-square&label=Forks&logo=github)
 
 Automated GitHub Actions **Image Builder** workflow for **FriendlyARM NanoPi R1S-H5** (Allwinner H5 64-bit Cortex-A53, 512 MB RAM), running **ImmortalWrt 24.10.x (Linux 6.6 LTS)** out-of-the-box with dual Gigabit Ethernet, onboard RTL8189ES 2.4GHz Wi-Fi AP, PassWall + Xray + GeoIP/GeoSite rules, USB Samba4 & printer sharing, and automatic 2 GB TF card expansion.
 
@@ -77,7 +77,7 @@ Each Release provides both `*-ext4-sdcard.img.gz` and `*-squashfs-sdcard.img.gz`
 ## 🚀 Flash & Upgrade Guide
 
 ### Fresh Installation (Recommended for First-Time Users)
-1. Download `*-ext4-sdcard.img.gz` (or `*-squashfs-sdcard.img.gz`) from the latest [Releases](https://github.com/CrueChan/Actions-istoreOS-NanoPi-R1S-H5/releases).
+1. Download `*-ext4-sdcard.img.gz` (or `*-squashfs-sdcard.img.gz`) from the latest [Releases](https://github.com/CrueChan/Actions-ImmortalWrt-NanoPi-R1S-H5/releases).
 2. Flash directly to a TF card using **BalenaEtcher**, **Raspberry Pi Imager**, **Rufus**, or `gzip -dc <image>.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync`.
 3. Insert the TF card into NanoPi R1S-H5 and power on. Wait ~60 seconds (on `ext4`, the first boot auto-resizes and reboots once).
 4. Connect to `http://192.168.2.1` (`root` / `password`) or Wi-Fi `FriendlyWrt-XXXX` (`password`).
