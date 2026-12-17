@@ -26,7 +26,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -35,23 +35,7 @@ jobs:
             target: sunxi
             subtarget: cortexa53
             profile: friendlyarm_nanopi-r1s-h5
-            packages: >-
-              luci-theme-argon luci-app-argon-config
-              luci-i18n-base-zh-cn luci-i18n-base-zh-tw luci-i18n-base-fa luci-i18n-base-fr
-              luci-i18n-base-ru luci-i18n-base-hu
-              luci-app-diskman luci-i18n-diskman-zh-cn luci-i18n-diskman-zh-tw resize2fs
-              luci-app-samba4 luci-i18n-samba4-zh-cn luci-i18n-samba4-zh-tw
-              luci-app-usb-printer luci-i18n-usb-printer-zh-cn
-              luci-app-upnp luci-i18n-upnp-zh-cn luci-i18n-upnp-zh-tw
-              luci-app-ddns luci-i18n-ddns-zh-cn luci-i18n-ddns-zh-tw
-              luci-app-wol luci-i18n-wol-zh-cn luci-i18n-wol-zh-tw
-              luci-app-autoreboot luci-i18n-autoreboot-zh-cn
-              luci-app-ttyd luci-i18n-ttyd-zh-cn luci-i18n-ttyd-zh-tw
-              htop ethtool
-              luci-app-passwall luci-i18n-passwall-zh-cn xray-core v2ray-geoip v2ray-geosite
-              -kmod-usb-net-rtl8152 kmod-usb-net-rtl8152-vendor
-              kmod-cfg80211 kmod-mac80211 kmod-rtl8189es
-              wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd
+            packages: "luci-theme-argon luci-app-argon-config luci-i18n-base-zh-cn luci-i18n-base-zh-tw luci-i18n-base-fa luci-i18n-base-fr luci-i18n-base-ru luci-i18n-base-hu luci-app-diskman luci-i18n-diskman-zh-cn luci-i18n-diskman-zh-tw resize2fs luci-app-samba4 luci-i18n-samba4-zh-cn luci-i18n-samba4-zh-tw luci-app-usb-printer luci-i18n-usb-printer-zh-cn luci-app-upnp luci-i18n-upnp-zh-cn luci-i18n-upnp-zh-tw luci-app-ddns luci-i18n-ddns-zh-cn luci-i18n-ddns-zh-tw luci-app-wol luci-i18n-wol-zh-cn luci-i18n-wol-zh-tw luci-app-autoreboot luci-i18n-autoreboot-zh-cn luci-app-ttyd luci-i18n-ttyd-zh-cn luci-i18n-ttyd-zh-tw htop ethtool luci-app-passwall luci-i18n-passwall-zh-cn xray-core v2ray-geoip v2ray-geosite -kmod-usb-net-rtl8152 kmod-usb-net-rtl8152-vendor kmod-cfg80211 kmod-mac80211 kmod-rtl8189es wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd"
 
     steps:
     - name: Checkout
