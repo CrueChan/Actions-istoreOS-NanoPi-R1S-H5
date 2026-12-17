@@ -27,7 +27,7 @@ jobs:
             target: sunxi
             subtarget: cortexa53
             profile: friendlyarm_nanopi-r1s-h5
-            packages: "luci-i18n-base-zh-cn luci-theme-argon luci-app-argon-config luci-app-diskman luci-app-upnp luci-app-passwall luci-i18n-passwall-zh-cn xray-core -kmod-usb-net-rtl8152 kmod-usb-net-rtl8152-vendor kmod-cfg80211 kmod-mac80211 kmod-rtl8189es wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd"
+            packages: "luci-i18n-base-zh-cn luci-theme-argon luci-app-argon-config luci-app-diskman resize2fs luci-app-upnp luci-app-passwall luci-i18n-passwall-zh-cn xray-core -kmod-usb-net-rtl8152 kmod-usb-net-rtl8152-vendor kmod-cfg80211 kmod-mac80211 kmod-rtl8189es wpad-mini -wpad-basic-openssl -wpad-basic-wolfssl -wpad-basic-mbedtls -wpad -wpa-supplicant -hostapd"
 
     steps:
     - name: Checkout
